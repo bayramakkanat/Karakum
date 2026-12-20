@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karakum</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="menu" class="screen">
+  <div class="stars"></div>
+  <div class="moon"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="camelsym" viewBox="0 0 120 90"><g fill="currentColor">
+      <ellipse cx="55" cy="50" rx="30" ry="14"/><ellipse cx="52" cy="33" rx="13" ry="10"/>
+      <path d="M78 46C90 40 88 26 90 16L100 12C106 11 110 14 108 18L99 21C98 32 100 44 88 56Z"/>
+      <rect x="31" y="56" width="6" height="28" rx="2"/><rect x="41" y="56" width="6" height="28" rx="2"/>
+      <rect x="68" y="56" width="6" height="28" rx="2"/><rect x="78" y="56" width="6" height="28" rx="2"/>
+      <path d="M26 46Q16 52 20 66L23 66Q21 54 28 50Z"/>
+    </g></symbol></defs></svg>
+  <div class="walker"><svg viewBox="0 0 460 90">
+    <use href="#camelsym" x="0" y="0" width="120" height="90"/>
+    <use href="#camelsym" x="170" y="0" width="120" height="90"/>
+    <use href="#camelsym" x="340" y="0" width="120" height="90"/>
+  </svg></div>
+  <svg class="dunes" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 190 Q240 110 480 180 T960 160 T1440 140 V300 H0Z" fill="#3a1f3d"/>
+    <path d="M0 250 Q300 185 620 238 T1200 226 T1440 214 V300 H0Z" fill="#1c0e2b"/>
+  </svg>
+
+  <div class="menu-wrap">
+    <div class="fan fl">
+      <img src="img/camel_red.webp" alt="" onerror="this.style.display='none'">
+      <img src="img/camel_blue.webp" alt="" onerror="this.style.display='none'">
+      <img src="img/leader.webp" alt="" onerror="this.style.display='none'">
+    </div>
+
+    <div class="menu-card">
+      <div class="orn-line">✦ ✦ ✦</div>
+      <h1 class="logo">KARAKUM</h1>
+      <p class="sub">Karakum Çölü'nde en iyi kervanı sen kur</p>
+
+      <label class="fld">Adın
+        <input id="pname" maxlength="16" placeholder="Oyuncu">
+      </label>
+
+      <div class="grp">
+        <h3>Tek Kişilik</h3>
+        <select id="botcount" hidden><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        <div class="seg" id="segBots">
+          <button data-act="bots" data-n="1"><b>2 kişilik</b><small>1 bot</small></button>
+          <button data-act="bots" data-n="2"><b>3 kişilik</b><small>2 bot</small></button>
+          <button data-act="bots" data-n="3"><b>4 kişilik</b><small>3 bot</small></button>
+        </div>
+        <div class="hint" style="margin-top:4px">Bot zorluğu</div>
+        <div class="seg" id="segLevel">
+          <button data-act="level" data-n="easy"><b>Kolay</b><small>rahat</small></button>
+          <button data-act="level" data-n="normal"><b>Normal</b><small>dengeli</small></button>
+          <button data-act="level" data-n="hard"><b>Zor</b><small>planlı oynar</small></button>
+          <button data-act="level" data-n="expert"><b>Uzman</b><small>çok zorlu</small></button>
+        </div>
+        <button class="btn big" data-act="solo-start">Oyuna Başla</button>
+        <button class="btn" data-act="resume" id="resumeBtn" style="display:none">Kayıtlı Oyuna Devam Et</button>
+      </div>
+
+      <div class="grp">
+        <h3>Çevrimiçi (evdeki farklı odalar)</h3>
+        <button class="btn big" data-act="online-open">Oda Kur / Odaya Katıl</button>
+        <p id="onlineHint" class="hint"></p>
+      </div>
+
+      <div class="row">
+        <button class="btn small" data-act="rules">Nasıl Oynanır?</button>
+        <button class="btn small" data-act="settings">⚙ Ayarlar</button>
+        <button class="btn small" data-act="fs">⛶ Tam Ekran</button>
+      </div>
+    </div>
+
+    <div class="fan fr">
+      <img src="img/res_gold.webp" alt="" onerror="this.style.display='none'">
+      <img src="img/res_jewel.webp" alt="" onerror="this.style.display='none'">
+      <img src="img/res_spice.webp" alt="" onerror="this.style.display='none'">
+    </div>
+  </div>
+</section>
+
+<section id="lobby" class="screen hidden"></section>
+<section id="game" class="screen hidden"></section>
+
+<div id="modal" class="modal hidden"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
