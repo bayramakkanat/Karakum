@@ -594,3 +594,36 @@ body.masa .pside, body.masa .bar .status { text-shadow: 0 1px 3px #000, 0 0 10px
 .hand { min-height: 9.5em; }                                   /* el boş olsa da bir kart satırı kadar yükseklik korunur */
 .actbar, .actbar.mine { height: 62px; min-height: 0; }         /* alttaki çubuk düğmeli ya da boş olsa da aynı yükseklikte */
 @media (max-width: 900px) { .actbar, .actbar.mine { height: auto; min-height: 62px; } }   /* dar ekranda düğmeler alt satıra geçebilir */
+
+/* =================== MENİ ARKASINDAKİ KERVAN: BACAK HAREKETİ =================== */
+#menu .walker { animation-duration: 150s; animation-delay: -31s; }   /* adım hızıyla uyumlu, sakin yürüyüş; negatif gecikme: menü açılır açılmaz kervan ekranın sol tarafında görünür */
+#menu .walker .cam { --T: .85s; }
+#menu .walker .cam.c1 { --T: .92s; }
+#menu .walker .cam.c2 { --T: .8s; }
+#menu .walker .leg { transform-box: fill-box; transform-origin: 50% 4%; animation: legswing var(--T) linear infinite; }
+#menu .walker .leg.g0 { animation-delay: 0s; }                         /* arka sol  */
+#menu .walker .leg.g2 { animation-delay: calc(var(--T) * -.25); }      /* ön sol    */
+#menu .walker .leg.g1 { animation-delay: calc(var(--T) * -.5); }       /* arka sağ  */
+#menu .walker .leg.g3 { animation-delay: calc(var(--T) * -.75); }      /* ön sağ    */
+#menu .walker .cbob { animation: camelbob calc(var(--T) / 2) ease-in-out infinite; }
+#menu .walker .tail { transform-box: fill-box; transform-origin: 100% 10%; animation: tailsway calc(var(--T) * 2) ease-in-out infinite; }
+/* yere basarken geri gider (0-%60), havalanıp ileri sallanır (%60-100) */
+@keyframes legswing {
+  0% { transform: rotate(-24deg) scaleY(1); }
+  60% { transform: rotate(24deg) scaleY(1); }
+  80% { transform: rotate(4deg) scaleY(.82); }
+  100% { transform: rotate(-24deg) scaleY(1); }
+}
+@keyframes camelbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes tailsway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+
+/* önde yürüyen grup: 2 deve + kervanbaşı gölgesi (başlangıç yeri app.js'te menu kartına göre hesaplanır) */
+#menu .walker.lead { width: 200px; animation-name: walklead; animation-duration: 130s; }   /* sağdan çıkınca hemen soldan girer (aynı yürüyüş hızı) */
+@keyframes walklead { from { transform: translateX(-200px); } to { transform: translateX(calc(100vw + 20px)); } }
+#menu .walker .man { --T: .5s; }
+#menu .walker .mleg { transform-box: fill-box; transform-origin: 50% 4%; animation: manstep var(--T) ease-in-out infinite alternate; }
+#menu .walker .mleg.ml1 { animation-direction: alternate-reverse; }
+#menu .walker .mbob { animation: camelbob var(--T) ease-in-out infinite; }
+#menu .walker .staff { transform-box: fill-box; transform-origin: 50% 0; animation: staffsway calc(var(--T) * 2) ease-in-out infinite; }
+@keyframes manstep { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+@keyframes staffsway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }

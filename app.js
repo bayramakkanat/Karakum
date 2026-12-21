@@ -693,6 +693,7 @@
     mode = null; view = null;
     $('#resumeBtn').style.display = localStorage.getItem('karakum_solo') ? '' : 'none';
     show('menu');
+    placeLead();
   }
 
   /* ---------- kurallar ---------- */
@@ -849,6 +850,40 @@
   markLevel();
   refreshPickers();
   loadTracks();
+  (function () {   // menü arkasında yürüyen kervanlar: bacaklar, gövde ve kuyruk ayrı ayrı hareket eder
+    var w = document.querySelector('#menu .walker');
+    if (!w) return;
+    var legs = [31, 41, 68, 78].map(function (x, k) { return '<rect class="leg g' + k + '" x="' + x + '" y="56" width="6" height="28" rx="2"/>'; }).join('');
+    var body = '<g class="cbob"><ellipse cx="55" cy="50" rx="30" ry="14"/><ellipse cx="52" cy="33" rx="13" ry="10"/>' +
+      '<path d="M78 46C90 40 88 26 90 16L100 12C106 11 110 14 108 18L99 21C98 32 100 44 88 56Z"/>' +
+      '<path class="tail" d="M26 46Q16 52 20 66L23 66Q21 54 28 50Z"/></g>';
+    function camelAt(x, n) { return '<g class="cam c' + n + '" transform="translate(' + x + ' 0)">' + legs + body + '</g>'; }
+    var h = '<svg viewBox="0 0 460 90" aria-hidden="true"><g fill="currentColor">';
+    [0, 170, 340].forEach(function (x, n) { h += camelAt(x, n); });
+    w.innerHTML = h + '</g></svg>';
+
+    // öndeki grup: 2 deve + kervanbaşı gölgesi (deveyi ipinden çekiyor), menü kartının hemen sağından başlar
+    var man = '<g class="man" transform="translate(308 15) scale(.78)">' +
+      '<rect class="mleg ml0" x="13" y="60" width="6" height="28" rx="2.5"/><rect class="mleg ml1" x="23" y="60" width="6" height="28" rx="2.5"/>' +
+      '<g class="mbob"><path d="M9 27Q21 19 33 27L37 76Q21 81 5 76Z"/><circle cx="21" cy="14" r="6.6"/><circle cx="27.6" cy="15" r="1.7"/>' +
+      '<ellipse cx="21" cy="8" rx="9.5" ry="6.5"/><circle cx="21" cy="2.2" r="1.8"/>' +
+      '<g class="staff"><path d="M34 24L37 88" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="33.6" cy="22" r="2.6"/></g></g></g>';
+    var rope = '<path d="M259 20Q300 56 333 36" stroke="currentColor" stroke-width="1.1" fill="none"/><path d="M108 19Q135 56 172 56" stroke="currentColor" stroke-width="1.1" fill="none"/>';
+    var lead = document.createElement('div');
+    lead.className = 'walker lead';
+    lead.innerHTML = '<svg viewBox="0 0 400 90" aria-hidden="true"><g fill="currentColor">' + rope + camelAt(0, 1) + camelAt(150, 2) + man + '</g></svg>';
+    w.parentNode.insertBefore(lead, w.nextSibling);
+    placeLead();
+  })();
+  function placeLead() {   // iki grubun başlangıç yeri: kervanbaşılı grup solda (%7), üçlü deve grubu menü kartının hemen sağında
+    var lead = document.querySelector('#menu .walker.lead'), trio = document.querySelector('#menu .walker:not(.lead)'), card = document.querySelector('#menu .menu-card');
+    if (!lead || !trio || !card) return;
+    var r = card.getBoundingClientRect(), W = window.innerWidth;
+    if (!r.width) return;   // menü gizliyken ölçülemez
+    lead.style.animationDelay = (-((0.07 * W + 200) / (W + 220) * 130)).toFixed(1) + 's';        // walklead: -200px'ten (100vw+20px)'e 130 sn
+    trio.style.animationDelay = (-((r.right + 24 + 0.2 * W) / (1.3 * W) * 150)).toFixed(1) + 's';   // walk: -20vw'den 110vw'ye 150 sn
+  }
+  window.addEventListener('resize', function () { if (!$('#menu').classList.contains('hidden')) placeLead(); });
   (function () {   // img/masa.webp varsa masa zemini olarak kullan
     var im = new Image();
     im.onload = function () { document.body.classList.add('masa'); };
