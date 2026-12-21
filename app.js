@@ -24,6 +24,28 @@
   var mode = null, game = null, view = null, sel = { camel: null, cards: [] };
   var online = null, es = null, lobby = null, aiT = null, toastT = null;
 
+  /* ---------- karakterler (avatar) ---------- */
+  var AV = KarakumAvatars, AVL = E.AVATARS;
+  var myAv = parseInt(localStorage.getItem('karakum_avatar'), 10);
+  if (!(myAv >= 0 && myAv < AVL.length)) myAv = 0;
+  function avIdx(p, i) { return p && p.avatar >= 0 && p.avatar < AVL.length ? p.avatar : i % AVL.length; }   // eski kayıtlı oyunlarda avatar yoksa sıraya göre
+  function avStyle(a) { return '--pc:' + AVL[a].color + ';--pca:' + AVL[a].color + '44'; }
+  function avBadge(a, cls) { return '<span class="avb' + (cls ? ' ' + cls : '') + '" style="--pc:' + AVL[a].color + '">' + AV.svg(a) + '</span>'; }
+  function avPickBlock(cur, taken) {   // 8 karakterlik seçim şeridi; başkasının seçtiği soluk görünür
+    var h = '<div class="avgrid">';
+    AVL.forEach(function (A, i) {
+      var off = taken.indexOf(i) >= 0;
+      h += '<button class="avo' + (i === cur ? ' on' : '') + (off ? ' off' : '') + '" data-act="avpick" data-n="' + i + '" title="' + esc(A.name) + '" style="--pc:' + A.color + '"' + (off ? ' disabled' : '') + '>' + AV.svg(i) + '</button>';
+    });
+    return h + '</div><div class="avnm">' + esc(AVL[cur] ? AVL[cur].name : '') + '</div>';
+  }
+  function refreshPickers() {
+    var a = $('#avpick'), b = $('#avpick2');
+    if (a) a.innerHTML = avPickBlock(myAv, []);
+    if (b) b.innerHTML = avPickBlock(myAv, []);
+  }
+  function setMyAv(n) { myAv = n; localStorage.setItem('karakum_avatar', String(n)); refreshPickers(); }
+
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function show(name) {
     ['menu', 'lobby', 'game'].forEach(function (n) { $('#' + n).classList.toggle('hidden', n !== name); });
@@ -45,7 +67,9 @@
   }
   function backRes() { return '<div class="card back-res"><div class="orn"></div><div class="logo">KARAKUM</div></div>'; }
   function backCamel() { return '<div class="card back-camel"><div class="orn"></div><div class="moon"></div>' + CAMEL_ROW_SVG + '</div>'; }
-  function leaderCard(k) { return '<div class="card leader l' + k + '"><div class="orn"></div>' + LEADER_SVG + '<div class="rib">KERVANBAŞI</div></div>'; }
+  function leaderCard(k) {   // kervanbaşı kartı her zaman orijinal görselle; avatar yalnızca oyuncu başlığında gösterilir
+    return '<div class="card leader l' + k + '"><div class="orn"></div>' + LEADER_SVG + '<div class="rib">KERVANBAŞI</div></div>';
+  }
 
   /* ---------- durum yardımcıları ---------- */
   function canAct() { return view && !view.over && view.current === view.you; }
@@ -228,14 +252,14 @@
     }
     h += '<div class="rcard wide ' + (iWon ? 'won' : 'lost') + '"><div class="rtitleline"><span class="rcrown">' + (iWon ? '🏆' : '🐪') + '</span><div><div class="rtitle">' +
       (iWon ? (r.winners.length > 1 ? 'Ortak Zafer!' : 'Zafer!') : 'Kazanan: ' + names) + '</div><div class="rsub">' +
-      (iWon ? 'Karakum Çölü\'nün en iyi kervanbaşısı sensin' : names + ' kervanını çölden geçirdi') + '</div></div></div><div class="rlist">';
+      (iWon ? 'Karakum Çölü\'nün en iyi kervanbaşısı sensin' : names + ' kervanını çölden geçirdi') + '</div>' + levelChip() + '</div></div><div class="rlist">';
     order.forEach(function (i, rank) {
       var p = view.players[i], s = r.scores[i], win = r.winners.indexOf(i) >= 0;
       var cs = p.caravan.map(function (c) { return c.cost; }), ls = p.left.map(function (c) { return c.cost; });
       var form = 'Kervan: ' + (cs.length ? cs.join(' + ') + ' = <b>' + s.caravan + '</b>' : '<b>0</b>') +
         (ls.length ? ' &nbsp;·&nbsp; Sol: (' + ls.join(' + ') + ') ÷ 2 = <b>' + s.left + '</b> <small>(aşağı yuvarlanır)</small>' : ' &nbsp;·&nbsp; Sol: yok');
-      h += '<div class="rrow2' + (win ? ' win' : '') + '"><div class="rhead"><div class="rrank">' + (['🥇', '🥈', '🥉', '4'][rank] || rank + 1) + '</div>' +
-        '<div class="rname">' + esc(p.name) + (i === me ? ' <small>(sen)</small>' : '') + '</div>' +
+      h += '<div class="rrow2' + (win ? ' win' : '') + '" style="' + avStyle(avIdx(p, i)) + '"><div class="rhead"><div class="rrank">' + (['🥇', '🥈', '🥉', '4'][rank] || rank + 1) + '</div>' +
+        '<div class="rname">' + avBadge(avIdx(p, i), 'lg') + esc(p.name) + (i === me ? ' <small>(sen)</small>' : '') + '</div>' +
         '<div class="rstats"><div><b>' + s.caravan + '</b><small>kervan puanı</small></div><div><b>' + s.left + '</b><small>sol (yarı)</small></div>' +
         '<div><b>' + p.caravan.length + '</b><small>kervan uzunluğu</small></div>' + (p.left.length ? '<div><b>' + p.left.length + '</b><small>soldaki deve</small></div>' : '') + '</div>' +
         '<div class="rscore"><span class="cnt-up" data-n="' + s.total + '">' + s.total + '</span><small>toplam</small></div></div>' +
@@ -245,7 +269,7 @@
         p.left.forEach(function (c) { h += miniCamel(c, 'dim'); });
         h += '</div></div>';
       }
-      h += '<div class="rgrp"><div class="rl">KERVANBAŞI</div><div class="rcards">' + leaderCard(p.leader) + '</div></div>' +
+      h += '<div class="rgrp"><div class="rl">KERVANBAŞI</div><div class="rcards">' + leaderCard(p.leader, avIdx(p, i)) + '</div></div>' +
         '<div class="rgrp rgrow"><div class="rl">KERVAN · tam puan</div><div class="rcards">';
       p.caravan.forEach(function (c) { h += miniCamel(c); });
       h += '</div></div></div><div class="rform">' + form + '</div></div>';
@@ -296,7 +320,7 @@
   }
   function popScore(i, d) {   // puan arttığında kart yerine ulaşınca "+N" yükselir
     setTimeout(function () {
-      var b = document.querySelector('.pl[data-pi="' + i + '"] .phead b');
+      var b = document.querySelector('.pl[data-pi="' + i + '"] .pstat b');
       if (!b) return;
       var r = b.getBoundingClientRect(), e = document.createElement('div');
       e.className = 'scorepop'; e.textContent = '+' + d;
@@ -304,6 +328,14 @@
       document.body.appendChild(e);
       setTimeout(function () { e.remove(); }, 1500);
     }, GHOSTMS * 0.85);
+  }
+
+  var LEVEL_TR = { easy: 'Kolay', normal: 'Normal', hard: 'Zor', expert: 'Uzman' };
+  function levelChip() {   // botlu oyunlarda zorluk seviyesi rozeti (oyun üst çubuğu ve sonuç ekranı)
+    if (!view || !view.players.some(function (p) { return p.ai; })) return '';
+    var lv = 'normal';
+    if (mode === 'solo' && game) { var b = game.players.filter(function (p) { return p.ai; })[0]; lv = (b && b.level) || 'normal'; }
+    return '<span class="lvchip lv-' + lv + '" title="Bot zorluğu">⚔ Zorluk: ' + (LEVEL_TR[lv] || 'Normal') + '</span>';
   }
 
   function myBadge() {
@@ -415,9 +447,30 @@
   }
 
   /* ---------- çizim ---------- */
-  function playerRow(p, i, isMe, extra) {
-    var h = '<div class="pl' + (view.current === i ? ' cur' : '') + (isMe ? ' me' : '') + '" data-pi="' + i + '"><div class="phead"><span class="pname">' +
-      esc(p.name) + (isMe ? ' (sen)' : '') + (view.current === i && !view.over ? ' <span class="turnbadge">' + (isMe ? myBadge() : '▶ SIRADA') + '</span>' : '') + '</span><span>Puan: <b>' + p.score.total + '</b>' +
+  function playerRow(p, i, isMe, extra) {   // sol: büyük karakter portresi + ad + puan; sağ: kervan (ve elim)
+    var a = avIdx(p, i), cur = view.current === i && !view.over;
+    var h = '<div class="pl' + (cur ? ' cur' : '') + (isMe ? ' me' : '') + '" data-pi="' + i + '" style="' + avStyle(a) + '">' +
+      '<div class="pside"><div class="pport">' + AV.svg(a) + '</div><div class="pn">' + esc(p.name) + (isMe ? ' <small>(sen)</small>' : '') + '</div>' +
+      '<div class="pstat">Puan <b>' + p.score.total + '</b>' + (isMe ? '' : ' · ' + p.handCount + ' kart') + '</div>' +
+      '<span class="turnbadge' + (cur ? '' : ' ph') + '">' + (cur ? (isMe ? myBadge() : '▶ SIRADA') : (isMe ? '▶ SIRA SENDE' : '▶ SIRADA')) + '</span></div>' +   // sıra rozeti hep yer tutar (gizlisi de), yükseklik değişmesin
+      '<div class="pmain"><div class="van' + (isMe ? '' : ' opp-van') + '">';
+    p.left.forEach(function (c, k) {
+      var glow = isMe && view.turn.left && view.turn.left.indexOf(k) >= 0;
+      h += camelCard(c, 'lft' + (glow ? ' glow' : ''), glow ? 'data-act="left" data-i="' + k + '"' : '');
+    });
+    h += leaderCard(p.leader);
+    p.caravan.forEach(function (c) { h += camelCard(c); });
+    if (!view.over) {   // kervanın sonunda: sıradaki devenin uyması gereken renk ya da sayı
+      var lastC = p.caravan[p.caravan.length - 1];
+      h += '<div class="phslot' + (cur ? ' on' : '') + '" title="' + (lastC ? 'Sıradaki deve bu renkte ya da bu sayıda olmalı' : 'İlk deve her zaman uyar') + '">' +
+        (lastC ? '<span class="phdot c-' + lastC.color + '"></span><span class="phor">ya da</span><span class="phnum">' + lastC.cost + '</span>' : '<span class="phtx">ilk<br>deve</span>') + '</div>';
+    }
+    return h + '</div>' + (extra || '') + '</div></div>';
+  }
+  function playerRowOld(p, i, isMe, extra) {
+    var a = avIdx(p, i);
+    var h = '<div class="pl' + (view.current === i ? ' cur' : '') + (isMe ? ' me' : '') + '" data-pi="' + i + '" style="' + avStyle(a) + '"><div class="phead"><span class="pname">' + avBadge(a) + '<span class="pn">' +
+      esc(p.name) + (isMe ? ' (sen)' : '') + (view.current === i && !view.over ? ' <span class="turnbadge">' + (isMe ? myBadge() : '▶ SIRADA') + '</span>' : '') + '</span></span><span>Puan: <b>' + p.score.total + '</b>' +
       (isMe ? '' : ' · Elinde ' + p.handCount + ' kart') + '</span></div>';
     h += '<div class="van' + (isMe ? '' : ' opp-van') + '">';
 
@@ -425,7 +478,7 @@
       var glow = isMe && view.turn.left && view.turn.left.indexOf(k) >= 0;
       h += camelCard(c, 'lft' + (glow ? ' glow' : ''), glow ? 'data-act="left" data-i="' + k + '"' : '');
     });
-    h += leaderCard(p.leader);
+    h += leaderCard(p.leader, a);
     p.caravan.forEach(function (c) { h += camelCard(c); });
     return h + '</div>' + (extra || '') + '</div>';
   }
@@ -520,7 +573,7 @@
     if (!view) return;
     cleanSel();
     if (prevRev === null || view.rev < prevRev) { prevHandIds = null; prevScores = null; }
-    var me = view.you, h = '<header class="bar"><div class="title">KARAKUM</div><div class="status' + '">' +
+    var me = view.you, h = '<header class="bar"><div class="title">KARAKUM</div>' + levelChip() + '<div class="status' + '">' +
       '</div><div class="bbtns"><button data-act="settings" title="Ayarlar">⚙</button><button data-act="mute" title="Ses">' + (muted ? '🔇' : '🔊') + '</button><button data-act="rules" title="Kurallar">?</button><button data-act="fs" title="Tam ekran">⛶</button><button data-act="leave" title="Menü">☰</button></div></header>';
     h += '<div class="main"><div class="board"><div class="opps">';
     view.players.forEach(function (p, i) { if (i !== me) h += playerRow(p, i, false); });
@@ -568,8 +621,8 @@
     mode = 'solo';
     if (resume) game = JSON.parse(localStorage.getItem('karakum_solo'));
     else {
-      var n = parseInt($('#botcount').value, 10) || 1, pl = [{ name: myName(), ai: false }];
-      for (var i = 1; i <= n; i++) pl.push({ name: BOT_NAMES[(i - 1) % 4], ai: true, level: levelVal });
+      var n = parseInt($('#botcount').value, 10) || 1, pl = [{ name: myName(), ai: false, avatar: myAv }];
+      for (var i = 1; i <= n; i++) pl.push({ name: '', ai: true, level: levelVal });   // botlar rastgele boş bir karakter alır, adı karakterin adı olur
       game = E.createGame(pl);
     }
     sel = { camel: null, cards: [] };
@@ -588,6 +641,7 @@
   function renderOnlineEntry() {
     $('#lobby').innerHTML = '<div class="menu-card"><h1 class="logo">KARAKUM</h1><p class="sub">Çevrimiçi oda</p>' +
       '<label class="fld">Adın<input id="oname" maxlength="16" value="' + esc(myName()) + '"></label>' +
+      '<div class="fld">Karakterin<div class="avpick" id="avpick2">' + avPickBlock(myAv, []) + '</div></div>' +
       '<div class="grp"><button class="btn big" data-act="create">Yeni Oda Kur</button></div>' +
       '<div class="grp"><label class="fld">Oda kodu<input id="ocode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase"></label>' +
       '<button class="btn big" data-act="join">Odaya Katıl</button></div>' +
@@ -599,9 +653,11 @@
     var L = lobby, host = L.you === 0, h = '<div class="menu-card"><h1 class="logo">KARAKUM</h1><p class="sub">Oda kodu</p><div class="code">' + L.code + '</div>' +
       '<p class="hint">Diğer oyuncular "Çevrimiçi → Odaya Katıl" ile bu kodu girsin.</p><ul class="members">';
     L.members.forEach(function (m, i) {
-      h += '<li class="' + (m.connected ? '' : 'off') + '"><span>' + esc(m.name) + (m.ai ? ' 🤖' : '') + (i === 0 ? ' (oda sahibi)' : '') + (i === L.you ? ' — sen' : '') + '</span><span>' + (m.connected ? '●' : 'bağlantı yok') + '</span></li>';
+      h += '<li class="' + (m.connected ? '' : 'off') + '"><span class="mrow">' + avBadge(avIdx(m, i)) + '<span>' + esc(m.name) + (m.ai ? ' 🤖' : '') + (i === 0 ? ' (oda sahibi)' : '') + (i === L.you ? ' — sen' : '') + '</span></span><span>' + (m.connected ? '●' : 'bağlantı yok') + '</span></li>';
     });
     h += '</ul>';
+    var taken = L.members.map(function (m, i) { return i === L.you ? -1 : m.avatar; });
+    h += '<div class="fld">Karakterini seç<div class="avpick" id="avpick3">' + avPickBlock(avIdx(L.members[L.you], L.you), taken) + '</div></div>';
     if (host) h += '<div class="row"><button class="btn small" data-act="addbot">+ Bot Ekle</button><button class="btn small" data-act="removebot">− Bot Çıkar</button></div>' +
       '<div class="grp"><button class="btn big ok" data-act="start"' + (L.members.length < 2 ? ' disabled' : '') + '>Oyunu Başlat</button></div>';
     else h += '<p class="hint">Oda sahibinin oyunu başlatması bekleniyor…</p>';
@@ -667,10 +723,15 @@
         localStorage.setItem('karakum_name', myName()); renderOnlineEntry(); break;
       case 'create':
         $('#pname').value = $('#oname').value;
-        post('/api/create', { name: $('#oname').value }).then(function (d) { if (d.error) toast(d.error); else enterRoom(d); }); break;
+        post('/api/create', { name: $('#oname').value, avatar: myAv }).then(function (d) { if (d.error) toast(d.error); else enterRoom(d); }); break;
       case 'join':
         $('#pname').value = $('#oname').value;
-        post('/api/join', { code: $('#ocode').value.trim(), name: $('#oname').value }).then(function (d) { if (d.error) toast(d.error); else enterRoom(d); }); break;
+        post('/api/join', { code: $('#ocode').value.trim(), name: $('#oname').value, avatar: myAv }).then(function (d) { if (d.error) toast(d.error); else enterRoom(d); }); break;
+      case 'avpick':
+        var an = parseInt(el.getAttribute('data-n'), 10);
+        if (online && lobby && !view) post('/api/avatar', { avatar: an }).then(function (d) { if (d && d.error) toast(d.error); else setMyAv(an); });
+        else setMyAv(an);
+        break;
       case 'addbot': post('/api/addbot').then(function (d) { if (d.error) toast(d.error); }); break;
       case 'removebot': post('/api/removebot'); break;
       case 'start': post('/api/start').then(function (d) { if (d.error) toast(d.error); }); break;
@@ -678,11 +739,11 @@
         if (mode === 'online') { localStorage.removeItem('karakum_online'); online = null; }
         goMenu(); break;
       case 'bots': $('#botcount').value = el.getAttribute('data-n'); localStorage.setItem('karakum_bots', el.getAttribute('data-n')); markBots(); break;
-      case 'mute': muted = !muted; localStorage.setItem('karakum_muted', muted ? '1' : '0'); if (!muted) sfx('card'); render(); break;
+      case 'mute': muted = !muted; localStorage.setItem('karakum_muted', muted ? '1' : '0'); if (!muted) sfx('card'); musicSync(); render(); break;
       case 'settings': openSettings(); break;
       case 'cfg':
         var ck = el.getAttribute('data-k'), cv = el.getAttribute('data-v');
-        if (ck === 'sound') { muted = cv === '0'; localStorage.setItem('karakum_muted', muted ? '1' : '0'); if (!muted) sfx('card'); }
+        if (ck === 'sound') { muted = cv === '0'; localStorage.setItem('karakum_muted', muted ? '1' : '0'); if (!muted) sfx('card'); musicSync(); }
         else { cfg[ck] = ck === 'zoom' ? cv === '1' : +cv; if (ck === 'anim') GHOSTMS = cfg.anim; localStorage.setItem('karakum_cfg', JSON.stringify(cfg)); }
         openSettings(); if (view) render(); break;
       case 'rules': openGuide(0); break;
@@ -726,6 +787,37 @@
   });
   $('#modal').addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); });
 
+  /* ---------- müzik: audio/muzik1.mp3, muzik2.mp3 ... (olmayan dosyalar sessizce atlanır, en fazla 5) ---------- */
+  var MUSIC_VOL = 0.22, tracks = [], trackI = 0, curAudio = null, musicOn = false;
+  function liveTracks() { return tracks.filter(Boolean); }
+  function loadTracks() {
+    for (var n = 1; n <= 5; n++) (function (n) {
+      var a = new Audio();
+      a.preload = 'metadata'; a.volume = MUSIC_VOL;
+      a.addEventListener('loadedmetadata', function () { tracks[n - 1] = a; if (musicOn) musicSync(); });
+      a.addEventListener('ended', nextTrack);
+      a.src = 'audio/muzik' + n + '.mp3';
+    })(n);
+  }
+  function nextTrack() {
+    var L = liveTracks();
+    if (!L.length) return;
+    if (curAudio) curAudio.pause();
+    trackI = (trackI + 1) % L.length;
+    curAudio = L[trackI]; curAudio.currentTime = 0;
+    musicSync();
+  }
+  function musicSync() {   // sessiz/sekme gizliyse durdurur, değilse çalar
+    var L = liveTracks();
+    if (!musicOn || !L.length) return;
+    if (!curAudio) curAudio = L[trackI % L.length];
+    if (muted || document.hidden) { curAudio.pause(); return; }
+    var p = curAudio.play();
+    if (p && p.catch) p.catch(function () { /* tarayıcı izin vermedi, bir sonraki tıklamada yeniden denenir */ });
+  }
+  document.addEventListener('click', function () { musicOn = true; musicSync(); }, true);   // tarayıcılar ilk tıklamadan önce ses çalmaya izin vermez
+  document.addEventListener('visibilitychange', musicSync);
+
   /* ---------- başlangıç ---------- */
   window.addEventListener('resize', fitToScreen);
   document.addEventListener('mouseover', function (e) {   // kart üzerinde bekleyince büyük önizleme
@@ -755,6 +847,17 @@
   if (localStorage.getItem('karakum_bots')) $('#botcount').value = localStorage.getItem('karakum_bots');
   markBots();
   markLevel();
+  refreshPickers();
+  loadTracks();
+  (function () {   // img/masa.webp varsa masa zemini olarak kullan
+    var im = new Image();
+    im.onload = function () { document.body.classList.add('masa'); };
+    im.src = 'img/masa.webp';
+  })();
+  AV.onReady = function () {   // img/av/ klasörüne kendi görsellerin konduysa yüklenince ekranı yenile
+    refreshPickers();
+    if (view) render(); else if (lobby && mode === 'online') renderLobby();
+  };
   $('#onlineHint').textContent = onlineAvailable() ? '' : 'Bu mod için Baslat.bat ile sunucuyu başlatıp tarayıcıdan http://localhost:3000 adresini aç.';
   $('#resumeBtn').style.display = localStorage.getItem('karakum_solo') ? '' : 'none';
   try {

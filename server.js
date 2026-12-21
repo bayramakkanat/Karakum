@@ -8,10 +8,9 @@ var os = require('os');
 var E = require('./engine.js');
 
 var PORT = process.env.PORT || 3000;
-var FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/engine.js': 'engine.js' };
-var MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8' };
+var FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/engine.js': 'engine.js', '/avatars.js': 'avatars.js', '/favicon.svg': 'favicon.svg' };
+var MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 var rooms = {};
-var BOTS = ['🧔 Tüccar Hasan', '👳 Kervancı Kemal', '🧕 Deveci Zeynep', '🧑‍🌾 Gezgin Aylin'];
 
 function rid(n) {
   var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
@@ -32,12 +31,18 @@ function findMember(room, token) {
   return -1;
 }
 function cleanName(n, fb) { n = String(n || '').trim().slice(0, 16); return n || fb; }
+function freeAvatar(room, want) {   // istenen karakter boşsa onu, değilse rastgele boş birini verir
+  var used = room.members.map(function (m) { return m.avatar; }), w = parseInt(want, 10), free = [], i;
+  if (w >= 0 && w < E.AVATARS.length && used.indexOf(w) < 0) return w;
+  for (i = 0; i < E.AVATARS.length; i++) if (used.indexOf(i) < 0) free.push(i);
+  return free.length ? free[Math.floor(Math.random() * free.length)] : 0;
+}
 
 function payloadFor(room, i) {
   return {
     lobby: {
       code: room.code, you: i, host: 0, started: !!room.game,
-      members: room.members.map(function (m) { return { name: m.name, ai: m.ai, connected: m.ai || !!m.res }; })
+      members: room.members.map(function (m) { return { name: m.name, ai: m.ai, avatar: m.avatar, connected: m.ai || !!m.res }; })
     },
     view: room.game ? E.viewFor(room.game, i) : null
   };
@@ -64,11 +69,34 @@ var server = http.createServer(function (req, res) {
   var url = new URL(req.url, 'http://x');
   var p = url.pathname;
 
-  if (req.method === 'GET' && /^\/img\/[a-z_]+\.webp$/.test(p)) {
+  if (req.method === 'GET' && /^\/img\/(av\/)?[a-z0-9_]+\.webp$/.test(p)) {
     fs.readFile(path.join(__dirname, p), function (e, data) {
       if (e) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'max-age=3600' });
       res.end(data);
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && /^\/audio\/[a-z0-9_]+\.mp3$/.test(p)) {   // müzik (iOS/Safari için Range desteği gerekli)
+    var af = path.join(__dirname, p);
+    fs.stat(af, function (e, st) {
+      if (e || !st.isFile()) { res.writeHead(404); return res.end(); }
+      var h = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'max-age=86400' };
+      var rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (rg && (rg[1] || rg[2])) {
+        var s = rg[1] ? parseInt(rg[1], 10) : st.size - parseInt(rg[2], 10);
+        var en = rg[1] && rg[2] ? parseInt(rg[2], 10) : st.size - 1;
+        if (s < 0) s = 0;
+        if (en >= st.size) en = st.size - 1;
+        if (s > en) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); return res.end(); }
+        h['Content-Range'] = 'bytes ' + s + '-' + en + '/' + st.size; h['Content-Length'] = en - s + 1;
+        res.writeHead(206, h);
+        return fs.createReadStream(af, { start: s, end: en }).pipe(res);
+      }
+      h['Content-Length'] = st.size;
+      res.writeHead(200, h);
+      fs.createReadStream(af).pipe(res);
     });
     return;
   }
@@ -106,7 +134,7 @@ var server = http.createServer(function (req, res) {
     if (p === '/api/create') {
       var code; do { code = rid(4); } while (rooms[code]);
       var token = rid(16);
-      rooms[code] = { code: code, members: [{ name: cleanName(b.name, 'Oyuncu 1'), token: token, ai: false, res: null }], game: null, touched: Date.now() };
+      rooms[code] = { code: code, members: [{ name: cleanName(b.name, 'Oyuncu 1'), avatar: freeAvatar({ members: [] }, b.avatar), token: token, ai: false, res: null }], game: null, touched: Date.now() };
       return json(res, 200, { code: code, token: token });
     }
     var room = rooms[String(b.code || '').toUpperCase()];
@@ -116,7 +144,7 @@ var server = http.createServer(function (req, res) {
       if (room.game) return json(res, 400, { error: 'Bu odada oyun başlamış.' });
       if (room.members.length >= 4) return json(res, 400, { error: 'Oda dolu (en fazla 4 oyuncu).' });
       var tk = rid(16);
-      room.members.push({ name: cleanName(b.name, 'Oyuncu ' + (room.members.length + 1)), token: tk, ai: false, res: null });
+      room.members.push({ name: cleanName(b.name, 'Oyuncu ' + (room.members.length + 1)), avatar: freeAvatar(room, b.avatar), token: tk, ai: false, res: null });
       return json(res, 200, { code: room.code, token: tk });
     }
 
@@ -126,8 +154,16 @@ var server = http.createServer(function (req, res) {
     if (p === '/api/addbot') {
       if (me !== 0 || room.game) return json(res, 400, { error: 'Şu an bot eklenemez.' });
       if (room.members.length >= 4) return json(res, 400, { error: 'Oda dolu.' });
-      var bn = room.members.filter(function (x) { return x.ai; }).length + 1;
-      room.members.push({ name: BOTS[(bn - 1) % 4], token: rid(16), ai: true, res: null });
+      var ba = freeAvatar(room, -1);
+      room.members.push({ name: E.AVATARS[ba].name, avatar: ba, token: rid(16), ai: true, res: null });
+      broadcast(room); return json(res, 200, { ok: true });
+    }
+    if (p === '/api/avatar') {
+      if (room.game) return json(res, 400, { error: 'Oyun başladı, karakter değiştirilemez.' });
+      var want = parseInt(b.avatar, 10);
+      if (!(want >= 0 && want < E.AVATARS.length)) return json(res, 400, { error: 'Geçersiz karakter.' });
+      for (var q = 0; q < room.members.length; q++) if (q !== me && room.members[q].avatar === want) return json(res, 400, { error: 'Bu karakteri başkası seçti.' });
+      room.members[me].avatar = want;
       broadcast(room); return json(res, 200, { ok: true });
     }
     if (p === '/api/removebot') {
@@ -139,7 +175,7 @@ var server = http.createServer(function (req, res) {
       if (me !== 0) return json(res, 400, { error: 'Oyunu sadece oda sahibi başlatabilir.' });
       if (room.game && !room.game.over) return json(res, 400, { error: 'Oyun zaten sürüyor.' });
       if (room.members.length < 2) return json(res, 400, { error: 'En az 2 oyuncu gerekli (bot ekleyebilirsiniz).' });
-      room.game = E.createGame(room.members.map(function (x) { return { name: x.name, ai: x.ai }; }));
+      room.game = E.createGame(room.members.map(function (x) { return { name: x.name, ai: x.ai, avatar: x.avatar }; }));
       broadcast(room); return json(res, 200, { ok: true });
     }
     if (p === '/api/action') {

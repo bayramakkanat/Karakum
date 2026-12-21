@@ -20,6 +20,33 @@
   var NAMES = { jewel: 'Mücevher', silk: 'İpek', spice: 'Baharat', honey: 'Bal', paper: 'Kağıt', gold: 'Altın' };
   var COLOR_NAMES = { blue: 'Mavi', purple: 'Mor', red: 'Kırmızı', orange: 'Turuncu', green: 'Yeşil' };
 
+  /* Oyuncu karakterleri (çizimleri avatars.js içinde, aynı sırada). Renk: oyuncunun alanını ayırt etmek için. */
+  var AVATARS = [
+    { id: 'hasan', name: 'Tüccar Hasan', short: 'Hasan', color: '#d1453b' },
+    { id: 'kemal', name: 'Kervancı Kemal', short: 'Kemal', color: '#3d78d8' },
+    { id: 'zeynep', name: 'Deveci Zeynep', short: 'Zeynep', color: '#3fae78' },
+    { id: 'aylin', name: 'Gezgin Aylin', short: 'Aylin', color: '#f0a030' },
+    { id: 'selim', name: 'Bilge Selim', short: 'Selim', color: '#a45fc9' },
+    { id: 'leyla', name: 'Tacir Leyla', short: 'Leyla', color: '#d6559b' },
+    { id: 'orhan', name: 'Kaşif Orhan', short: 'Orhan', color: '#2aa7b5' },
+    { id: 'mustafa', name: 'Hancı Mustafa', short: 'Mustafa', color: '#a8672d' }
+  ];
+  function assignAvatars(players, rnd) {   // herkese farklı karakter: seçileni korur, boşları rastgele doldurur
+    var n = AVATARS.length, used = {}, out = [], i;
+    players.forEach(function (p, k) {
+      var a = parseInt(p.avatar, 10);
+      if (a >= 0 && a < n && !used[a]) { used[a] = 1; out[k] = a; }
+    });
+    players.forEach(function (p, k) {
+      if (out[k] !== undefined) return;
+      var free = [];
+      for (i = 0; i < n; i++) if (!used[i]) free.push(i);
+      var a = free[Math.floor(rnd() * free.length)];
+      used[a] = 1; out[k] = a;
+    });
+    return out;
+  }
+
   function shuffle(a, rnd) {
     rnd = rnd || Math.random;
     for (var i = a.length - 1; i > 0; i--) {
@@ -47,9 +74,10 @@
     for (i = 0; i < CONFIG.goldCount; i++) res.push({ id: 'r' + (id++), type: 'gold' });
     shuffle(res, rnd);
 
+    var avs = assignAvatars(players, rnd);
     var s = {
       players: players.map(function (p, k) {
-        return { name: p.name, ai: !!p.ai, level: p.level || 'normal', hand: [], caravan: [], left: [], leader: k % 2 };
+        return { name: p.name || AVATARS[avs[k]].name, ai: !!p.ai, level: p.level || 'normal', hand: [], caravan: [], left: [], leader: k % 2, avatar: avs[k] };
       }),
       camelDeck: camels, camelMarket: [],
       resDeck: res, resMarket: [], discard: [],
@@ -275,7 +303,7 @@
     return {
       you: pi, rev: s.rev,
       players: s.players.map(function (p, i) {
-        return { name: p.name, ai: p.ai, leader: p.leader, handCount: p.hand.length,
+        return { name: p.name, ai: p.ai, leader: p.leader, avatar: p.avatar, handCount: p.hand.length,
                  hand: i === pi ? p.hand : null, caravan: p.caravan, left: p.left, score: score(p) };
       }),
       camelMarket: s.camelMarket, camelDeckCount: s.camelDeck.length,
@@ -468,7 +496,7 @@
   }
 
   var api = {
-    CONFIG: CONFIG, TYPES: TYPES, NAMES: NAMES, COLOR_NAMES: COLOR_NAMES,
+    CONFIG: CONFIG, TYPES: TYPES, NAMES: NAMES, COLOR_NAMES: COLOR_NAMES, AVATARS: AVATARS,
     createGame: createGame, apply: apply, viewFor: viewFor, aiAction: aiAction, aiStep: aiStep,
     surcharge: surcharge, fits: fits, autoPay: autoPay, validatePayment: validatePayment,
     paymentValue: paymentValue, score: score, shuffle: shuffle

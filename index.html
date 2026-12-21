@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karakum</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -44,6 +45,9 @@
       <label class="fld">Adın
         <input id="pname" maxlength="16" placeholder="Oyuncu">
       </label>
+      <div class="fld">Karakterin
+        <div class="avpick" id="avpick"></div>
+      </div>
 
       <div class="grp">
         <h3>Tek Kişilik</h3>
@@ -92,6 +96,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="engine.js"></script>
+<script src="avatars.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
