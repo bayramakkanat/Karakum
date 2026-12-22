@@ -96,7 +96,7 @@
       o.start(t0); o.stop(t0 + 0.45);
     } catch (e) { /* ses çalınamadı */ }
   }
-  var fsVal = 0;
+  var fsVal = 0, peek = false;
   function fitToScreen() {   // içerik ekran yüksekliğine tam sığana kadar kart boyutunu ölçerek ayarlar
     var g = $('#game');
     if (!g || g.classList.contains('hidden')) return;
@@ -119,11 +119,11 @@
   function tone(f, t0, d, type, v) {
     var o = actx.createOscillator(), g = actx.createGain();
     o.type = type || 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v || 0.15, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, (v || 0.15) * sfxScale()), t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
     o.start(t0); o.stop(t0 + d + 0.05);
   }
   function sfx(n) {   // küçük sentez ses efektleri (dosya gerekmez)
-    if (muted) return;
+    if (muted || sfxScale() === 0) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       var t = actx.currentTime;
@@ -263,6 +263,7 @@
         '<div class="rstats"><div><b>' + s.caravan + '</b><small>kervan puanı</small></div><div><b>' + s.left + '</b><small>sol (yarı)</small></div>' +
         '<div><b>' + p.caravan.length + '</b><small>kervan uzunluğu</small></div>' + (p.left.length ? '<div><b>' + p.left.length + '</b><small>soldaki deve</small></div>' : '') + '</div>' +
         '<div class="rscore"><span class="cnt-up" data-n="' + s.total + '">' + s.total + '</span><small>toplam</small></div></div>' +
+        '<div class="rsum">Kervan <b>' + s.caravan + '</b> + Sol <b>' + s.left + '</b> · ' + p.caravan.length + ' deve</div>' +
         '<div class="rvan2">';
       if (p.left.length) {
         h += '<div class="rgrp"><div class="rl">SOL · yarı puan</div><div class="rcards">';
@@ -278,7 +279,7 @@
     if (mode === 'solo') h += '<button class="btn ok big" data-act="solo-again">Yeniden Oyna</button>';
     else if (lobby && lobby.you === 0) h += '<button class="btn ok big" data-act="start">Yeni Oyun</button>';
     else h += '<span class="hint">Oda sahibinin yeni oyun başlatması bekleniyor…</span>';
-    return h + '<button class="btn" data-act="leave">Menü</button></div></div></div>';
+    return h + '<button class="btn" data-act="peek">Masayı İncele</button><button class="btn" data-act="leave">Menü</button></div></div></div>';
   }
   function celebrate() {   // sonuç ekranı açılınca puanlar sayaç gibi artar, ses çalınır
     var els = document.querySelectorAll('.cnt-up');
@@ -301,6 +302,8 @@
   var cfg = {};
   try { cfg = JSON.parse(localStorage.getItem('karakum_cfg') || '{}'); } catch (e) { cfg = {}; }
   cfg.anim = cfg.anim || 750; cfg.bot = cfg.bot || 1400; cfg.zoom = cfg.zoom !== false;
+  cfg.mvol = cfg.mvol === undefined ? 45 : cfg.mvol; cfg.svol = cfg.svol === undefined ? 100 : cfg.svol;   // müzik ve efekt ses seviyeleri (0-100)
+  function sfxScale() { return cfg.svol / 100; }
   GHOSTMS = cfg.anim;
   var BOT_NAMES = ['🧔 Tüccar Hasan', '👳 Kervancı Kemal', '🧕 Deveci Zeynep', '🧑‍🌾 Gezgin Aylin'];
   var prevScores = null;
@@ -311,7 +314,7 @@
   }
   function openSettings() {
     var m = $('#modal');
-    m.innerHTML = '<div class="mcard"><h2>Ayarlar</h2><p>Ses</p>' + seg('sound', [['Açık', '1'], ['Kapalı', '0']], muted ? '0' : '1') +
+    m.innerHTML = '<div class="mcard"><h2>Ayarlar</h2><p>Ses</p>' + seg('sound', [['Açık', '1'], ['Kapalı', '0']], muted ? '0' : '1') + volumeControls() +
       '<p>Kart animasyon hızı</p>' + seg('anim', [['Hızlı', 450], ['Normal', 750], ['Yavaş', 1100]], cfg.anim) +
       '<p>Bot oynama hızı (tek kişilik)</p>' + seg('bot', [['Hızlı', 800], ['Normal', 1400], ['Yavaş', 2200]], cfg.bot) +
       '<p>Kart önizleme (üzerinde beklerken büyütme)</p>' + seg('zoom', [['Açık', '1'], ['Kapalı', '0']], cfg.zoom ? '1' : '0') +
@@ -578,7 +581,8 @@
     h += '<div class="main"><div class="board"><div class="opps">';
     view.players.forEach(function (p, i) { if (i !== me) h += playerRow(p, i, false); });
     h += '</div>' + tableHtml() + playerRow(view.players[me], me, true, handHtml()) + actionHtml() + '</div></div>';
-    if (view.over) h += resultHtml3();
+    if (!view.over) peek = false;
+    if (view.over) h += peek ? '<button class="btn peekback" data-act="unpeek">🏆 Sonuçlara dön</button>' : resultHtml3();
     var before = (prevRev !== null && view.rev >= prevRev) ? snapshotCards() : null;
     document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); });
     hideZoom();
@@ -740,7 +744,14 @@
         if (mode === 'online') { localStorage.removeItem('karakum_online'); online = null; }
         goMenu(); break;
       case 'bots': $('#botcount').value = el.getAttribute('data-n'); localStorage.setItem('karakum_bots', el.getAttribute('data-n')); markBots(); break;
-      case 'mute': muted = !muted; localStorage.setItem('karakum_muted', muted ? '1' : '0'); if (!muted) sfx('card'); musicSync(); render(); break;
+      case 'mute': openVolume(); break;
+      case 'vmute':
+        muted = !muted; localStorage.setItem('karakum_muted', muted ? '1' : '0'); if (!muted) sfx('card'); musicSync(); syncMuteLabels();
+        if (view) render();
+        if (!$('#modal').classList.contains('hidden') && $('#modal .vctl')) openSettings();
+        break;
+      case 'peek': peek = true; render(); break;
+      case 'unpeek': peek = false; render(); break;
       case 'settings': openSettings(); break;
       case 'cfg':
         var ck = el.getAttribute('data-k'), cv = el.getAttribute('data-v');
@@ -789,12 +800,28 @@
   $('#modal').addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); });
 
   /* ---------- müzik: audio/muzik1.mp3, muzik2.mp3 ... (olmayan dosyalar sessizce atlanır, en fazla 5) ---------- */
-  var MUSIC_VOL = 0.22, tracks = [], trackI = 0, curAudio = null, musicOn = false;
+  var tracks = [], trackI = 0, curAudio = null, musicOn = false;
+  function musicVol() { return cfg.mvol / 100 * 0.5; }   // kaydırıcı 0-100 → gercek ses 0-0.5 (telefon seslerini bastırmasın)
+  function applyMusicVol() { tracks.forEach(function (a) { if (a) a.volume = musicVol(); }); }
+  function volumeControls() {   // ses açma/kapama + müzik ve efekt kaydırıcıları (üst çubuk ses düğmesi ve ayarlar paneli kullanır)
+    return '<div class="vctl"><div class="vrow"><button class="btn small vmute" data-act="vmute">' + (muted ? '🔇 Sessiz — aç' : '🔊 Ses açık — kapat') + '</button></div>' +
+      '<label class="vrow"><span>🎵 Müzik</span><input type="range" id="volMusic" min="0" max="100" value="' + cfg.mvol + '"></label>' +
+      '<label class="vrow"><span>🔔 Efekt</span><input type="range" id="volSfx" min="0" max="100" value="' + cfg.svol + '"></label></div>';
+  }
+  function openVolume() {   // üst çubuktaki ses düğmesi: küçük ses paneli açar/kapatır (tam ekranda da çalışır)
+    var p = $('#volpop');
+    if (p) { p.remove(); return; }
+    p = document.createElement('div'); p.id = 'volpop'; p.className = 'volpop'; p.innerHTML = volumeControls();
+    document.body.appendChild(p);
+  }
+  function syncMuteLabels() {
+    document.querySelectorAll('.vmute').forEach(function (b) { b.textContent = muted ? '🔇 Sessiz — aç' : '🔊 Ses açık — kapat'; });
+  }
   function liveTracks() { return tracks.filter(Boolean); }
   function loadTracks() {
     for (var n = 1; n <= 5; n++) (function (n) {
       var a = new Audio();
-      a.preload = 'metadata'; a.volume = MUSIC_VOL;
+      a.preload = 'metadata'; a.volume = musicVol();
       a.addEventListener('loadedmetadata', function () { tracks[n - 1] = a; if (musicOn) musicSync(); });
       a.addEventListener('ended', nextTrack);
       a.src = 'audio/muzik' + n + '.mp3';
@@ -818,6 +845,22 @@
   }
   document.addEventListener('click', function () { musicOn = true; musicSync(); }, true);   // tarayıcılar ilk tıklamadan önce ses çalmaya izin vermez
   document.addEventListener('visibilitychange', musicSync);
+  document.addEventListener('input', function (e) {   // ses kaydırıcıları
+    var id = e.target.id;
+    if (id !== 'volMusic' && id !== 'volSfx') return;
+    var v = +e.target.value;
+    if (id === 'volMusic') {
+      cfg.mvol = v; applyMusicVol();
+      if (muted && v > 0) { muted = false; localStorage.setItem('karakum_muted', '0'); musicSync(); syncMuteLabels(); if (view) render(); }   // sesi yükseltince sessiz kalkar
+    } else cfg.svol = v;
+    localStorage.setItem('karakum_cfg', JSON.stringify(cfg));
+    document.querySelectorAll('#' + id).forEach(function (x) { x.value = v; });
+  });
+  document.addEventListener('change', function (e) { if (e.target.id === 'volSfx') sfx('card'); });   // efekt sesini bıraktığında örnek çalınır
+  document.addEventListener('click', function (e) {   // panelin dışına tıklayınca ses paneli kapanır
+    var p = $('#volpop');
+    if (p && !p.contains(e.target) && !e.target.closest('[data-act="mute"]')) p.remove();
+  }, true);
 
   /* ---------- başlangıç ---------- */
   window.addEventListener('resize', fitToScreen);

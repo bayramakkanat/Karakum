@@ -627,3 +627,43 @@ body.masa .pside, body.masa .bar .status { text-shadow: 0 1px 3px #000, 0 0 10px
 #menu .walker .staff { transform-box: fill-box; transform-origin: 50% 0; animation: staffsway calc(var(--T) * 2) ease-in-out infinite; }
 @keyframes manstep { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
 @keyframes staffsway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
+/* =================== SES PANELI (üst çubuktaki ses düğmesi + ayarlar) =================== */
+.volpop { position: fixed; right: 12px; top: 58px; z-index: 90; width: 250px; padding: 12px 14px; background: #1b1233f5; border: 1px solid var(--gold); border-radius: 14px;
+  box-shadow: 0 12px 40px #000c, 0 0 0 4px #00000044; animation: zoompop .16s ease-out; }
+.vctl { display: flex; flex-direction: column; gap: 10px; }
+.vctl .vrow { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 0; }
+.vctl .vrow span { width: 74px; flex: 0 0 auto; opacity: .9; }
+.vctl input[type=range] { flex: 1; width: auto; min-width: 0; height: 30px; padding: 0; border: 0; background: transparent; accent-color: #e0b856; }
+.vctl .vmute { width: 100%; }
+.mcard .vctl { margin: 10px 0 2px; }
+
+/* =================== MASAYI İNCELE düğmesi (sonuç ekranı kapalıyken) =================== */
+.peekback { position: fixed; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: max-content; z-index: 60; }
+
+/* =================== MOBİL: TASARIM DÜZELTMELERİ =================== */
+.screen { min-height: 100vh; min-height: 100dvh; }   /* telefonlarda 100vh adres çubuğunu da sayar, sayfa hafifçe taşıyordu */
+#menu, #lobby, #game { min-height: 100vh; min-height: 100dvh; }
+.rcard, .mcard { max-height: 90vh; max-height: 90dvh; }
+@keyframes scrin { from { opacity: 0; } }             /* aşağı kayma animasyonu geçici kaydırma çubuğu çıkarabiliyordu */
+.rsum { display: none; }
+@media (max-width: 700px) {
+  /* sonuç ekranı telefonda sade: sıra, karakter, ad, puan; ayrıntı için "Masayı İncele" */
+  .rcard.wide { padding: 14px 12px; }
+  .rtitleline { gap: 10px; }
+  .rtitleline .rtitle { font-size: 26px; }
+  .rtitleline .rcrown { font-size: 40px; }
+  .rtitleline .rsub { font-size: 13px; }
+  .rstats, .rvan2, .rform { display: none; }
+  .rsum { display: block; font-size: 12.5px; opacity: .8; margin: 2px 0 0 42px; }
+  .rsum b { color: #ffe9a8; }
+  .rrow2 { padding: 8px 10px; }
+  .rhead { gap: 8px; }
+  .rhead .rrank { width: 28px; font-size: 22px; }
+  .rhead .rname { flex: 1 1 auto; font-size: 16px; }
+  .avb.lg { width: 34px; height: 34px; margin-right: 8px; }
+  .rrow2 .rscore { min-width: 56px; padding-left: 8px; }
+  .rscore .cnt-up { font-size: 30px; }
+  .rcard .row .btn { flex: 1 1 40%; }
+  .volpop { right: 8px; top: 54px; }
+}
